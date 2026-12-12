@@ -119,7 +119,8 @@ disable_repo_external() {
 
     echo_color "Removing external repo '$repo_name' in $repo_file_destination"
 
-    # This can fail because it can be run more than once for the same repo
+    # This can fail because it can be run more than once for the same repo file.
+    # The file can contain multiple repos.
     rm "$repo_file_destination" 2>/dev/null || echo "Repo already disabled"
     rm "$repo_key_file_destination" 2>/dev/null || echo "Repo already disabled"
 

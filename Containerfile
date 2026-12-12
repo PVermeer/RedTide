@@ -6,7 +6,15 @@ FROM ${SILVERBLUE_IMAGE_SOURCE}:${FEDORA_MAJOR_VERSION}${SILVERBLUE_POINT_RELEAS
 
 RUN kernel_package=$(rpm -q kernel) && \
     kernel_version=${kernel_package#kernel-} && \
-    echo KERNEL_VERSION="$kernel_version" > /tmp/environment && \
+    kernel_ver=${kernel_version%%-*} && \
+    kernel_rel_arch=${kernel_version#*-} && \
+    kernel_rel=${kernel_rel_arch%.*} && \
+    kernel_arch=${kernel_rel_arch##*.} && \
+    echo KERNEL_PACKAGE="$kernel_package" >> /tmp/environment && \
+    echo KERNEL_VERSION="$kernel_version" >> /tmp/environment && \
+    echo KERNEL_VER="$kernel_ver" >> /tmp/environment && \
+    echo KERNEL_REL="$kernel_rel" >> /tmp/environment && \
+    echo KERNEL_ARCH="$kernel_arch" >> /tmp/environment && \
     cat /etc/os-release >> /tmp/environment
 
 RUN cat /tmp/environment
@@ -31,9 +39,11 @@ RUN source ./$SCRIPTS_DIR/deps/common/env.sh
 
 # Akmods
 RUN dnf -y install fedora-repos-archive
+# Not all kernel versions of Silverblue make it to the archive so install the kernel from koji
 RUN source $ENV_FILE && dnf -y --enablerepo=updates-archive --setopt=install_weak_deps=False install \
-    "kernel-core-$KERNEL_VERSION" \
-    "kernel-devel-$KERNEL_VERSION"
+    "https://kojipkgs.fedoraproject.org/packages/kernel/${KERNEL_VER}/${KERNEL_REL}/${KERNEL_ARCH}/kernel-core-${KERNEL_VER}-${KERNEL_REL}.${KERNEL_ARCH}.rpm" \
+    "https://kojipkgs.fedoraproject.org/packages/kernel/${KERNEL_VER}/${KERNEL_REL}/${KERNEL_ARCH}/kernel-modules-core-${KERNEL_VER}-${KERNEL_REL}.${KERNEL_ARCH}.rpm" \
+    "https://kojipkgs.fedoraproject.org/packages/kernel/${KERNEL_VER}/${KERNEL_REL}/${KERNEL_ARCH}/kernel-devel-${KERNEL_VER}-${KERNEL_REL}.${KERNEL_ARCH}.rpm"
 
 COPY ./scripts/deps/repo.sh $SCRIPTS_DIR/deps/repo.sh
 COPY ./scripts/build-akmods $SCRIPTS_DIR/build-akmods
